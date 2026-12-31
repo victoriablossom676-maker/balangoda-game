@@ -1,6 +1,7 @@
 import json, math, random, urllib.request, io
 from PIL import Image
-LAT,LON=6.6437726877917544,80.70792311570277
+import os
+LAT=float(os.environ.get('LAT','6.6437726877917544')); LON=float(os.environ.get('LON','80.70792311570277')); RADIUS=float(os.environ.get('RADIUS','500'))
 def to_local(lat,lon):
     east=(lon-LON)*111320*math.cos(math.radians(LAT))
     north=(lat-LAT)*110540
@@ -8,9 +9,12 @@ def to_local(lat,lon):
 def to_latlon(x,z):
     east=(x+z)/math.sqrt(2); north=(x-z)/math.sqrt(2)
     return LAT+north/110540, LON+east/(111320*math.cos(math.radians(LAT)))
-osm=json.load(open('/tmp/osm500.json'))
+import urllib.request, urllib.parse
+q=f'''[out:json][timeout:60];(way(around:{int(RADIUS)},{LAT},{LON})[building];way(around:{int(RADIUS)},{LAT},{LON})[highway];node(around:{int(RADIUS)},{LAT},{LON})[name];way(around:{int(RADIUS)},{LAT},{LON})[name];way(around:{int(RADIUS)},{LAT},{LON})[landuse];way(around:{int(RADIUS)},{LAT},{LON})[leisure];way(around:{int(RADIUS)},{LAT},{LON})[natural];);out geom;'''
+req=urllib.request.Request('https://overpass-api.de/api/interpreter',data=urllib.parse.urlencode({'data':q}).encode(),headers={'User-Agent':'BalangodaGame/1.0'})
+osm=json.load(urllib.request.urlopen(req,timeout=90))
 roads=[]; buildings=[]; named=[]
-WIDTH={'primary':7.6,'residential':5.5,'living_street':4.5,'service':4.0,'footway':1.8,'path':1.5,'track':3.0,'unclassified':5.0,'tertiary':6.0,'secondary':7.0}
+WIDTH={'trunk':9.5,'primary':7.6,'residential':5.5,'living_street':4.5,'service':4.0,'footway':1.8,'path':1.5,'track':3.0,'unclassified':5.0,'tertiary':6.0,'secondary':7.0}
 for el in osm['elements']:
     t=el.get('tags',{})
     if el['type']=='way' and 'geometry' in el:
@@ -45,7 +49,7 @@ def elev(lat,lon):
     img=tiles[(tx,ty)]; px=min(255,int((fx-tx)*256)); py=min(255,int((fy-ty)*256))
     r,g,b=img.getpixel((px,py)); return r*256+g+b/256-32768
 datum=elev(LAT,LON)
-N=129; EXT=560; step=2*EXT/(N-1)
+N=129; EXT=RADIUS+60; step=2*EXT/(N-1)
 grid=[]
 for j in range(N):
     row=[]
@@ -97,14 +101,14 @@ def in_poly(px,pz,pts):
 tries=0
 while len(trees)<240 and tries<6000:
     tries+=1
-    ang=random.uniform(0,6.283); rad=500*math.sqrt(random.random())
+    ang=random.uniform(0,6.283); rad=RADIUS*math.sqrt(random.random())
     x,z=rad*math.cos(ang),rad*math.sin(ang)
     if any(dist_seg(x,z,a,b)[0]<w/2+4 for a,b,w in segs if abs(a[0]-x)<50 or abs(b[0]-x)<50): continue
     if any(in_poly(x,z,b['pts']) for b in buildings if abs(b['pts'][0][0]-x)<80): continue
     if any(math.hypot(x-t[0],z-t[1])<7 for t in trees): continue
     trees.append([round(x,1),round(z,1),round(random.uniform(7.5,12.5),1)])
 # manual POI boards (Google Maps labels, approx from point: x=NE+, z=SE+)
-pois=[
+pois=[] if abs(LAT-6.6437726877917544)>0.001 else [
  {'name':'Ananda Maithreya Central College','x':-14,'z':-2,'ry':1.57},
  {'name':'LANKA TILES','x':8.5,'z':-42,'ry':-1.57},
  {'name':'JUICE','x':8.5,'z':40,'ry':-1.57},
