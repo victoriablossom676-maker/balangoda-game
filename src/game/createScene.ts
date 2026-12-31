@@ -15,10 +15,10 @@ import { useGame } from '../store';
 export function createGame(canvas: HTMLCanvasElement) {
   const engine = new Engine(canvas, true, { antialias: true, stencil: true });
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.62, 0.76, 0.88, 1);
+  scene.clearColor = new Color4(0.98, 0.62, 0.55, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.00055;
-  scene.fogColor = new Color3(0.72, 0.8, 0.88);
+  scene.fogColor = new Color3(0.95, 0.65, 0.6);
 
   const hemi = new HemisphericLight('sky', new Vector3(0.2, 1, 0.1), scene);
   hemi.intensity = 0.95;
@@ -219,7 +219,7 @@ export function createGame(canvas: HTMLCanvasElement) {
         const nx = player.x + mx, nz = player.z + mz;
         const inside = colliders.some((c) => player.x > c.minX - 0.45 && player.x < c.maxX + 0.45 && player.z > c.minZ - 0.45 && player.z < c.maxZ + 0.45);
         const blocked = !inside && colliders.some((c) => nx > c.minX - 0.45 && nx < c.maxX + 0.45 && nz > c.minZ - 0.45 && nz < c.maxZ + 0.45);
-        if (!blocked && Math.hypot(nx, nz) < 1450) { player.x = nx; player.z = nz; }
+        if (!blocked && Math.hypot(nx, nz) < 1600) { player.x = nx; player.z = nz; }
         const targetRy = Math.atan2(mx, mz);
         let d = targetRy - player.ry;
         while (d > Math.PI) d -= Math.PI * 2;
@@ -237,7 +237,7 @@ export function createGame(canvas: HTMLCanvasElement) {
         const nx = car.x + Math.sin(car.ry) * car.speed * dt;
         const nz = car.z + Math.cos(car.ry) * car.speed * dt;
         const blocked = colliders.some((c) => nx > c.minX - 1.1 && nx < c.maxX + 1.1 && nz > c.minZ - 1.1 && nz < c.maxZ + 1.1);
-        if (!blocked && Math.hypot(nx, nz) < 1450) { car.x = nx; car.z = nz; } else car.speed *= -0.25;
+        if (!blocked && Math.hypot(nx, nz) < 1600) { car.x = nx; car.z = nz; } else car.speed *= -0.25;
         player.x = car.x; player.z = car.z; player.ry = car.ry;
         if (keys.has('Space')) car.speed -= car.speed * 3.2 * dt; // handbrake
       }
