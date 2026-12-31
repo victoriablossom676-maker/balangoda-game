@@ -1,6 +1,6 @@
 import { Scene, SceneLoader, ShadowGenerator, AssetContainer, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { colliders } from './world';
+import { colliders } from './colliders';
 import { terrainHeight, roadPoint, treesData } from './terrain';
 
 // Third-party free models (see docs/MODELS.md for sources + licences).
@@ -68,12 +68,6 @@ export async function loadModels(scene: Scene, shadow: ShadowGenerator) {
   veh('veh-car.glb', 2, 5.1, 4.5); veh('veh-pickup.glb', -38, 5.1, 5.1, true);
   veh('veh-tuk.glb', -9, -5.1, 2.7); veh('veh-tuk.glb', 64, 5.1, 2.7, true);
   veh('veh-motorbike.glb', 18, 4.9, 2.1); veh('veh-bicycle.glb', 6.5, -5.3, 1.8);
-  veh('veh-lorry.glb', -95, 2.4, 8.5);
-  veh('veh-ambulance.glb', 130, 5.1, 5.6, true); veh('veh-police.glb', -150, 5.1, 5.0);
-  // 3 old red buses on SW bank (Jun 2022 Street View)
-  P('veh-bus.glb', { x: -11.5, z: 52, length: 10.8, collide: true });
-  P('veh-bus.glb', { x: -14.4, z: 53, length: 10.8, ry: 0.05, collide: true });
-  P('veh-bus.glb', { x: -17.3, z: 54, length: 10.8, ry: -0.04, collide: true });
 
   // utility poles SW shoulder + street lamps NE shoulder, following road curve
   for (let s = -460; s <= 460; s += 33) {
@@ -85,7 +79,6 @@ export async function loadModels(scene: Scene, shadow: ShadowGenerator) {
     P('street-lamp.glb', { x: p.x, z: p.z, y: p.y, height: 7.5, ry: p.ry - Math.PI / 2 });
   }
 
-  P('bench-wooden.glb', { x: -5.2, z: -14, length: 1.9, ry: Math.PI / 2 });
   P('road-sign.glb', { x: 5.0, z: 26, height: 2.9, ry: -Math.PI / 2 });
 
   await Promise.all(jobs);

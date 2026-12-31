@@ -3,7 +3,8 @@ import {
   ShadowGenerator, UniversalCamera, DefaultRenderingPipeline, ImageProcessingConfiguration,
   SSAO2RenderingPipeline,
 } from '@babylonjs/core';
-import { buildWorld, colliders } from './world';
+import { buildWorld } from './world';
+import { colliders } from './colliders';
 import { loadModels } from './models';
 import { buildTerrain, terrainHeight } from './terrain';
 import { useGame } from '../store';

@@ -3,8 +3,8 @@ import {
   PolygonMeshBuilder, MeshBuilder, ShadowGenerator,
 } from '@babylonjs/core';
 import data from './data500.json';
-import { grassTex, asphaltTex, roofTex, signTex } from './textures';
-import { colliders } from './world';
+import { grassTex, asphaltTex, roofTex, signTex, facadeTex, concreteTex } from './textures';
+import { colliders } from './colliders';
 
 interface Road { name: string; cls: string; w: number; pts: number[][] }
 interface Building { name: string; pts: number[][]; h: number; area: number }
@@ -125,9 +125,39 @@ export function buildTerrain(scene: Scene, shadow: ShadowGenerator) {
     line.material = paint; line.freezeWorldMatrix();
   }
 
+  /* curbs + NE sidewalk along primary road */
+  const curbMat = new PBRMaterial('curbMat', scene);
+  curbMat.albedoTexture = concreteTex(scene); curbMat.roughness = 1;
+  for (const off of [-4.15, 4.15]) for (let s = -480; s < 480; s += 10) {
+    const p = roadPoint(s + 5, off);
+    const curb = MeshBuilder.CreateBox('curb', { width: 0.35, height: 0.22, depth: 10.2 }, scene);
+    curb.position.set(p.x, p.y + 0.1, p.z); curb.rotation.y = p.ry;
+    curb.material = curbMat; curb.receiveShadows = true; curb.freezeWorldMatrix();
+  }
+  for (let s = -480; s < 480; s += 10) {
+    const p = roadPoint(s + 5, 5.15);
+    const walk = MeshBuilder.CreateBox('sidewalk', { width: 1.7, height: 0.14, depth: 10.2 }, scene);
+    walk.position.set(p.x, p.y + 0.05, p.z); walk.rotation.y = p.ry;
+    walk.material = curbMat; walk.receiveShadows = true; walk.freezeWorldMatrix();
+  }
+  /* junction aprons where side roads meet */
+  for (const road of D.roads) {
+    if (road.cls === 'primary') continue;
+    for (const end of [road.pts[0], road.pts[road.pts.length - 1]]) {
+      let bestD = 1e9;
+      for (const pp of primaryRoad.pts) bestD = Math.min(bestD, Math.hypot(pp[0] - end[0], pp[1] - end[1]));
+      if (bestD < 14) {
+        const apron = MeshBuilder.CreateDisc('junctionApron', { radius: Math.max(road.w, 6), tessellation: 24 }, scene);
+        apron.position.set(end[0], terrainHeight(end[0], end[1]) + 0.055, end[1]);
+        apron.rotation.x = Math.PI / 2; apron.material = roadMat;
+        apron.receiveShadows = true; apron.freezeWorldMatrix();
+      }
+    }
+  }
+
   /* buildings: real OSM footprints extruded */
   const wallPalette = ['#e8e0c8', '#f0ede4', '#e6d7b8', '#dcd6c4', '#efe9dc', '#e2cfae', '#d9d4c7', '#f3ead2']
-    .map((c, i) => pbr(scene, `wall${i}`, c, 0.92));
+    .map((c, i) => { const m = new PBRMaterial(`wall${i}`, scene); const ft = facadeTex(scene, c); ft.uScale = 0.14; ft.vScale = 0.14; m.albedoTexture = ft; m.roughness = 0.92; return m; });
   const roofPalette = ['#7a3b2e', '#6d3b2a', '#5d4037', '#546e7a', '#8a4a38']
     .map((c, i) => { const m = new PBRMaterial(`roof${i}`, scene); m.albedoTexture = roofTex(scene, c); m.roughness = 0.95; return m; });
   D.buildings.forEach((b, bi) => {
@@ -160,9 +190,9 @@ export function buildTerrain(scene: Scene, shadow: ShadowGenerator) {
       post.position.set(x + Math.cos(ry) * off, y + 1.3, z - Math.sin(ry) * off);
       post.material = postMat;
     }
-    const w = big ? 6.4 : 4.6;
+    const w = big ? 8.5 : 6.2;
     const face = MeshBuilder.CreatePlane('nameBoard', { width: w, height: w / 4 }, scene);
-    face.position.set(x, y + 2.9, z); face.rotation.y = ry;
+    face.position.set(x, y + 3.4, z); face.rotation.y = ry;
     const m = new StandardMaterial('boardMat', scene);
     m.diffuseTexture = signTex(scene, name, '', '#14532d');
     m.emissiveColor = new Color3(0.5, 0.5, 0.5);

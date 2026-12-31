@@ -8,8 +8,9 @@ import { asphaltTex, grassTex, dirtTex, concreteTex, roofTex, signTex, billboard
 // +X = NE side (shops), -X = SW side (college gate / grounds). Units = metres.
 // Origin = Amishka's point 6.6437726877917544, 80.70792311570277.
 
-export interface Collider { minX: number; maxX: number; minZ: number; maxZ: number }
-export const colliders: Collider[] = [];
+import { colliders } from './colliders';
+import { roadPoint } from './terrain';
+export { colliders };
 
 let S: Scene;
 let shadow: ShadowGenerator;
@@ -111,28 +112,7 @@ export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
     CreateGreasedLine('barbed', { points: [new Vector3(-6.4, wy, -130), new Vector3(-6.4, wy, -6)] },
       { width: 0.02, color: Color3.FromHexString('#3a3d40') }, S);
   }
-  const bb = (z: number, title: string, sub: string, bg: string, y = 3.4, w = 9) => {
-    const p = plane('billboard', w, w / 2, -6.1, y, z,
-      (() => { const m = new StandardMaterial('bbM', S); m.diffuseTexture = billboardTex(S, title, sub, bg); m.emissiveColor = new Color3(0.45, 0.45, 0.45); return m; })(), 0);
-    p.rotation.y = Math.PI / 2;
-    box('bbPost', 0.18, y, 0.18, -6.5, y / 2, z - w / 3, gateMat);
-    box('bbPost', 0.18, y, 0.18, -6.5, y / 2, z + w / 3, gateMat);
-  };
-  bb(-13, 'COMMERCE 2026', 'ACCOUNTING • ECONOMICS', '#14532d');
-  bb(-34, 'A/L 2026', 'PHYSICS • CHEMISTRY • BIO', '#1e3a6e', 3.6, 10);
-  bb(38, 'COMMERCE', 'ACCOUNTING • ECON', '#14532d', 3.2, 8);
-  // small poster boards on bank
-  for (const [z, c] of [[30, '#c0392b'], [44, '#2456a6'], [58, '#e67e22']] as const) {
-    const p = plane('poster', 1.6, 2.1, -7.6, 1.5, z, pbr('poster', c, 0.9), 0);
-    p.rotation.y = Math.PI / 2 - 0.25;
-    box('posterStake', 0.07, 1.1, 0.07, -7.7, 0.55, z, gateMat);
-  }
 
-  // building behind gate with brown tiled roof + flag
-  const flagPole = MeshBuilder.CreateCylinder('flagPole', { diameter: 0.09, height: 9, tessellation: 6 }, S);
-  flagPole.position.set(-16, 4.5, 0); flagPole.material = pbr('pole', '#cfd4d6', 0.4);
-  const flag = plane('flag', 2.4, 1.3, -16, 8.2, 1.25, pbr('flag', '#f5f3ea', 0.9), 0);
-  flag.rotation.y = Math.PI / 2;
   // brick stacks in Lanka Tiles yard
   const brick = pbr('brick', '#a0402c', 0.95);
   for (let sIdx = 0; sIdx < 7; sIdx++) {
@@ -140,7 +120,6 @@ export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
     for (let layer = 0; layer < 5; layer++)
       box('bricks', 0.9, 0.16, 1.6, bx, 0.1 + layer * 0.17, bz, brick);
   }
-  // Buddhist flag pole NE near white shop
   const bfPole = MeshBuilder.CreateCylinder('bfPole', { diameter: 0.06, height: 5.5, tessellation: 6 }, S);
   bfPole.position.set(5.2, 2.75, 15); bfPole.material = pbr('pole', '#8a8f94', 0.5);
   const stripes = ['#2456a6', '#f2c230', '#c0392b', '#f5f3ea', '#e67e22'];
@@ -149,9 +128,9 @@ export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
   /* power poles + wires, street lights */
   const poleMat = pbr('pole', '#9a968c', 0.95, concreteTex(S), 1, 4);
   const poleTops: Vector3[] = [];
-  for (let z = -160; z <= 170; z += 33) {
-    poleTops.push(new Vector3(-5.6, 9.0, z));
-    colliders.push({ minX: -5.9, maxX: -5.3, minZ: z - 0.3, maxZ: z + 0.3 });
+  for (let s = -460; s <= 460; s += 33) {
+    const rp = roadPoint(s, -5.9);
+    poleTops.push(new Vector3(rp.x, rp.y + 9.0, rp.z));
   }
   const wireMat = { width: 0.025, color: Color3.FromHexString('#22252a') };
   for (const off of [-0.85, 0, 0.85]) {

@@ -126,3 +126,23 @@ export function roadPaintTex(s: Scene, text: string): Texture {
   t.hasAlpha = true;
   return t;
 }
+
+export function facadeTex(s: Scene, wall: string): Texture {
+  const t = canvasTex(s, 512, 512, (c) => {
+    noise(c, 512, 512, wall, ['rgba(0,0,0,0.08)', 'rgba(255,255,255,0.10)'], 5000, 3);
+    // window grid with frames + glass reflection
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 3; col++) {
+      const x = 42 + col * 160, y = 52 + row * 230;
+      c.fillStyle = '#3c4147'; c.fillRect(x - 6, y - 6, 112, 152);
+      const g = c.createLinearGradient(x, y, x + 100, y + 140);
+      g.addColorStop(0, '#7fa3b8'); g.addColorStop(0.45, '#2c3e4a'); g.addColorStop(1, '#16242e');
+      c.fillStyle = g; c.fillRect(x, y, 100, 140);
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath();
+      c.moveTo(x + 8, y + 140); c.lineTo(x + 58, y); c.lineTo(x + 84, y); c.lineTo(x + 34, y + 140); c.fill();
+      c.fillStyle = '#2c3036'; c.fillRect(x + 47, y, 6, 140);
+    }
+    c.fillStyle = 'rgba(60,58,52,0.35)'; c.fillRect(0, 492, 512, 20); // plinth grime
+  });
+  t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE;
+  return t;
+}
