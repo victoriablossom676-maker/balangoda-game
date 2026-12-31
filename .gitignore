@@ -7,3 +7,6 @@ Thumbs.db
 # Local test output
 *.log
 tmp/
+node_modules/
+dist/
+tsconfig.tsbuildinfo

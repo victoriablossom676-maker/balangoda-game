@@ -16,3 +16,9 @@
 - First-person ඇවිදීම (WASD + mouse, Shift දුවන්න, phone joystick),
   orbit camera (C), FPS counter, Ultra/Smooth quality toggle.
 - වෙනම professional project folder එකක් හැදුවා, GitHub repo එකයි live link එකයි එක්ක.
+
+## 2026-12-31 — Point 1 v1
+- Babylon.js chosen over Three.js; latest-tech stack docs.
+- Starting point received (Kaltota Rd / AMCC), 360 Street View (Jun 2022) + satellite analysed (docs/REFERENCE-POINT-1.md).
+- Step 1 scene: road + zebra, college gate/wall/grounds, NE shop frontage, poles/wires, hills; free third-party GLB vehicles/palms/trees/poles (docs/MODELS.md).
+- GitHub Actions Pages deploy.
