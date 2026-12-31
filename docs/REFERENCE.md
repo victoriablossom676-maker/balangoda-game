@@ -29,3 +29,14 @@ Street View is ~5 years old; satellite capture date is not shown by Google.
 - Palms NE/N/SE/W, leafy trees W/S, utility poles with wires N/W,
   curved street lights, telecom lattice tower N.
 - Tuk stand on the east side of the south approach. No bus stop at the junction.
+
+## Starting point (Amishka දුන්න point එක, 2026-12-31)
+
+- Coordinates: **6.6437726877917544, 80.70792311570277**
+- තැන: Balangoda-Bowatte-Kaltota Road (Balangoda-Uggalkaltota Road) උඩ,
+  Dehigasthalawa / Kirimetitenna පැත්තේ.
+- ලඟ තැන්: Ananda Maithreya Central College (AMCC) ~150 m බටහිරට,
+  CTB Depot ඊසාන පැත්තේ, Ratnapura Balangoda National School නිරිත පැත්තේ.
+- මේ point එකේ ඉඳන් තමයි අලුත් game එක build කරගෙන ඉස්සරහට යන්නේ.
+  360 Street View + satellite analyze කරලා, මුලින් මේ අවට විතරක් හදලා,
+  Amishka approve කළාට පස්සේ ඉස්සරහට.
