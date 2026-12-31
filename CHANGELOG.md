@@ -28,3 +28,9 @@
 - 500 m radius from OSM geometry: 180 building footprints, 33 roads; real SRTM/Terrarium elevation terrain (datum 541.5 m, -73..+37 m) with road flattening, terrain-following player collision, building colliders.
 - Name boards at POIs, schools, depot, roads. 240 trees avoiding roads/buildings.
 - Optimisation: lazy engine chunk, frozen static meshes, shared materials, auto quality drop under 28 FPS, shadow follows player.
+
+## 2026-12-31 — Exact map v3
+- Roads/buildings verified against satellite overlay: OSM centreline + footprints align with imagery.
+- Curbs, NE sidewalk, junction aprons; facade window textures; bigger name boards from Google Maps label audit (24 named places).
+- Removed unnecessary/dated items: billboards, posters, old buses, ambulance/police/lorry, bench.
+- Higher-quality vehicle models (1024 textures, 85% geometry retained).
