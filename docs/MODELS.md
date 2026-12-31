@@ -14,3 +14,4 @@
 Optimised with gltf-transform (meshopt, WebP textures ≤512px, simplify).
 Buildings/gate/road are custom-built to match the real place (no free model
 matches Balangoda), textured procedurally.
+| street-lamp.glb | Low Poly Street Lamp | Mint | CC0 1.0 |
