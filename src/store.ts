@@ -7,4 +7,4 @@ export const useGame = create<GameState>((set) => ({
   started: false, fps: 0, quality: 'ultra',
   set: (p) => set(p),
 }));
-export const BUILD_STAMP = 'Point 1 v1 • 2026-12-31 • Babylon.js 9.40';
+export const BUILD_STAMP = '500m rebuild v2 • 2026-12-31 • Babylon.js 9.40';

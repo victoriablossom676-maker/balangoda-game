@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { createGame } from './game/createScene';
 import { useGame, BUILD_STAMP } from './store';
 
 export default function App() {
@@ -9,7 +8,13 @@ export default function App() {
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    return createGame(canvasRef.current);
+    let dispose: (() => void) | undefined;
+    let cancelled = false;
+    // lazy-load the Babylon engine chunk so the menu appears instantly
+    import('./game/createScene').then((m) => {
+      if (!cancelled && canvasRef.current) dispose = m.createGame(canvasRef.current);
+    });
+    return () => { cancelled = true; dispose?.(); };
   }, []);
 
   const joyMove = (e: React.TouchEvent) => {
