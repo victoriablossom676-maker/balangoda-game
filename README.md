@@ -35,7 +35,8 @@ balangoda-game/
 ├── docs/
 │   ├── REFERENCE.md    # real-place references the build follows
 │   ├── BUGS.md         # bug checklist, fixed one by one
-│   └── MODELS.md       # 3D model sources and licences
+│   ├── MODELS.md       # 3D model sources and licences
+│   └── TECH-STACK.md   # latest technology stack (React + TypeScript + Vite + Three.js/WebGPU)
 ├── assets/
 │   ├── models/         # GLB models
 │   ├── textures/       # PBR textures
