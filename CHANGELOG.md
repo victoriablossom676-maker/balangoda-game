@@ -22,3 +22,9 @@
 - Starting point received (Kaltota Rd / AMCC), 360 Street View (Jun 2022) + satellite analysed (docs/REFERENCE-POINT-1.md).
 - Step 1 scene: road + zebra, college gate/wall/grounds, NE shop frontage, poles/wires, hills; free third-party GLB vehicles/palms/trees/poles (docs/MODELS.md).
 - GitHub Actions Pages deploy.
+
+## 2026-12-31 — 500 m rebuild v2
+- Fixed model centring: light/utility poles no longer in carriageway; poles/lamps/vehicles offset from real road centreline.
+- 500 m radius from OSM geometry: 180 building footprints, 33 roads; real SRTM/Terrarium elevation terrain (datum 541.5 m, -73..+37 m) with road flattening, terrain-following player collision, building colliders.
+- Name boards at POIs, schools, depot, roads. 240 trees avoiding roads/buildings.
+- Optimisation: lazy engine chunk, frozen static meshes, shared materials, auto quality drop under 28 FPS, shadow follows player.
