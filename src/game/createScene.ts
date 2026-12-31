@@ -90,6 +90,22 @@ export function createGame(canvas: HTMLCanvasElement) {
       r.meshes.forEach((m) => shadow.addShadowCaster(m));
     }).catch(() => undefined);
   });
+  // NPC pedestrians walking pavements/roadsides
+  const npcs: { root: import('@babylonjs/core').AbstractMesh | null; pts: number[][]; i: number; t: number; speed: number; baseY: number; phase: number }[] = [];
+  const npcFiles = ['human-man.glb', 'human-walking-man.glb', 'human-business-man.glb', 'human-person.glb'];
+  for (let k = 0; k < 14; k++) {
+    const road = mainRoads[k % Math.max(mainRoads.length, 1)];
+    if (!road) break;
+    const entry = { root: null as null | import('@babylonjs/core').AbstractMesh, pts: road.pts, i: k * 3, t: (k % 5) / 5, speed: 1.1 + (k % 4) * 0.25, baseY: 0, phase: k * 1.7 };
+    npcs.push(entry);
+    void SceneLoader.ImportMeshAsync('', 'models/', npcFiles[k % 4], scene).then((r) => {
+      const root = r.meshes[0];
+      const bb = root.getHierarchyBoundingVectors();
+      const s = 1.72 / ((bb.max.y - bb.min.y) || 1);
+      root.scaling.setAll(s); entry.baseY = -bb.min.y * s; entry.root = root;
+      r.meshes.forEach((m) => shadow.addShadowCaster(m));
+    }).catch(() => undefined);
+  }
   // HUD: speed + hint + minimap
   const hud = document.createElement('div');
   hud.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:20;color:#fff;font:700 15px system-ui;text-shadow:0 1px 4px #000;text-align:right;pointer-events:none';
@@ -164,7 +180,7 @@ export function createGame(canvas: HTMLCanvasElement) {
     if (e.code === 'KeyM') useGame.getState().set({ mapMode: !useGame.getState().mapMode });
     if (e.code === 'KeyF') {
       if (car.driving) { car.driving = false; player.x = car.x + Math.cos(car.ry) * 2.4; player.z = car.z - Math.sin(car.ry) * 2.4; }
-      else if (Math.hypot(player.x - car.x, player.z - car.z) < 5) car.driving = true;
+      else if (Math.hypot(player.x - car.x, player.z - car.z) < 9) car.driving = true;
     }
   };
   const ku = (e: KeyboardEvent) => keys.delete(e.code);
@@ -236,8 +252,22 @@ export function createGame(canvas: HTMLCanvasElement) {
         v.root.position.set(x, terrainHeight(x, z) + v.baseY, z);
         v.root.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
       });
+      // NPC walk update
+      npcs.forEach((v) => {
+        if (!v.root) return;
+        const a = v.pts[v.i % v.pts.length], b = v.pts[(v.i + 1) % v.pts.length];
+        const seg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        v.t += (v.speed * dt) / seg;
+        if (v.t >= 1) { v.t = 0; v.i = (v.i + 1) % (v.pts.length - 1); }
+        const dx = b[0] - a[0], dz = b[1] - a[1];
+        const x = a[0] + dx * v.t + (dz / seg) * 4.6;
+        const z = a[1] + dz * v.t - (dx / seg) * 4.6;
+        const bob = Math.abs(Math.sin(performance.now() / 210 + v.phase)) * 0.07;
+        v.root.position.set(x, terrainHeight(x, z) + v.baseY + bob, z);
+        v.root.rotation.y = Math.atan2(dx, dz);
+      });
       // HUD + minimap
-      hud.textContent = car.driving ? `${Math.abs(Math.round(car.speed * 3.6))} km/h · F බහින්න · Space handbrake` : (Math.hypot(player.x - car.x, player.z - car.z) < 5 ? '🚗 F ඔබලා වාහනේට නගින්න' : '');
+      hud.textContent = car.driving ? `${Math.abs(Math.round(car.speed * 3.6))} km/h · F බහින්න · Space handbrake` : (Math.hypot(player.x - car.x, player.z - car.z) < 9 ? '🚗 F ඔබලා වාහනේට නගින්න' : '');
       const ctx = mmap.getContext('2d');
       if (ctx) {
         ctx.clearRect(0, 0, 150, 150);
