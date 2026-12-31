@@ -34,7 +34,7 @@ export default function App() {
         <>
           <div className="hud top-left">
             <div className="title">බලංගොඩ</div>
-            <div className="sub">Kaltota Road • AMCC Point</div>
+            <div className="sub">Balangoda Bus Stand Area</div>
           </div>
           <div className="hud top-right">
             <span>{fps} FPS</span>
@@ -54,7 +54,7 @@ export default function App() {
           <div className="menu-card">
             <div className="menu-kicker">BALANGODA GAME</div>
             <h1>බලංගොඩ</h1>
-            <p>Kaltota පාර — Ananda Maithreya College එක ළඟ point එකෙන් පටන් ගන්නවා.
+            <p>බළන්ගොඩ බස් නැවතුම ළඟින් පටන් ගන්නවා.
                ඇත්ත තැන 360 Street View එකෙන් analyze කරලා හදපු Step 1 එක.</p>
             <button className="play" onClick={() => set({ started: true })}>▶ PLAY</button>
             <div className="stamp">{BUILD_STAMP}</div>
