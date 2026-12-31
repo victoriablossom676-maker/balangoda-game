@@ -17,7 +17,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.62, 0.76, 0.88, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogDensity = 0.0016;
+  scene.fogDensity = 0.0011;
   scene.fogColor = new Color3(0.72, 0.8, 0.88);
 
   const hemi = new HemisphericLight('sky', new Vector3(0.2, 1, 0.1), scene);
@@ -67,7 +67,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   });
 
   // driveable car (F to enter/exit) + traffic
-  const car = { x: -30, z: 14, ry: 2.4, speed: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, driving: false };
+  const car = { x: -33, z: 9, ry: 2.4, speed: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, driving: false };
   void SceneLoader.ImportMeshAsync('', 'models/', 'veh-car.glb', scene).then((r) => {
     const root = r.meshes[0];
     const bb = root.getHierarchyBoundingVectors();
@@ -137,7 +137,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   const pipe = new DefaultRenderingPipeline('pipe', true, scene, [camera]);
   pipe.bloomEnabled = true; pipe.bloomThreshold = 0.82; pipe.bloomWeight = 0.32; pipe.bloomKernel = 48;
   pipe.fxaaEnabled = true;
-  pipe.samples = 4;
+  pipe.samples = 8;
   let ssao: SSAO2RenderingPipeline | null = null;
   try {
     ssao = new SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.6, blurRatio: 0.6 }, [camera]);
@@ -149,7 +149,7 @@ export function createGame(canvas: HTMLCanvasElement) {
     engine.setHardwareScalingLevel(q === 'ultra' ? 1 / Math.min(dpr, 2) : 1.35);
     pipe.bloomEnabled = q === 'ultra';
     void ssao;
-    shadow.mapSize = q === 'ultra' ? 2048 : 1024;
+    shadow.mapSize = q === 'ultra' ? 4096 : 2048;
   };
   applyQuality(useGame.getState().quality);
   const unsub = useGame.subscribe((s, prev) => {
