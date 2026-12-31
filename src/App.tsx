@@ -4,7 +4,7 @@ import { useGame, BUILD_STAMP } from './store';
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const joyRef = useRef<HTMLDivElement>(null);
-  const { started, fps, quality, set } = useGame();
+  const { started, fps, quality, mapMode, set } = useGame();
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -38,6 +38,7 @@ export default function App() {
           </div>
           <div className="hud top-right">
             <span>{fps} FPS</span>
+            <button onClick={() => set({ mapMode: !mapMode })}>{mapMode ? '🚶 WALK' : '🗺️ MAP'}</button>
             <button onClick={() => set({ quality: quality === 'ultra' ? 'smooth' : 'ultra' })}>
               {quality === 'ultra' ? 'ULTRA' : 'SMOOTH'}
             </button>
