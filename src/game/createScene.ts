@@ -37,8 +37,8 @@ export function createGame(canvas: HTMLCanvasElement) {
   // stand area: roads/buildings/terrain only, no custom point features
   void loadModels(scene, shadow); // third-party free GLB models, async
 
-  const camera = new UniversalCamera('player', new Vector3(1.6, 1.7, -6), scene);
-  camera.setTarget(new Vector3(-4, 2.2, 26)); // look SE: zebra, gate left, shops right
+  const camera = new UniversalCamera('player', new Vector3(-23, 1.7, 25), scene);
+  camera.setTarget(new Vector3(10, 3, -6)); // look at bus stand
   camera.minZ = 0.1; camera.maxZ = 900; camera.fov = 1.05;
   camera.attachControl(canvas, true);
   camera.keysUp = []; camera.keysDown = []; camera.keysLeft = []; camera.keysRight = [];
@@ -97,7 +97,7 @@ export function createGame(canvas: HTMLCanvasElement) {
         const blocked = colliders.some((c) => next.x > c.minX - 0.45 && next.x < c.maxX + 0.45 && next.z > c.minZ - 0.45 && next.z < c.maxZ + 0.45);
         if (!blocked) camera.position.copyFrom(next);
         const rr = Math.hypot(camera.position.x, camera.position.z);
-        if (rr > 495) { camera.position.x *= 495 / rr; camera.position.z *= 495 / rr; }
+        if (rr > 395) { camera.position.x *= 395 / rr; camera.position.z *= 395 / rr; }
         // slope collision: block steps that climb too steeply
         const gy = terrainHeight(camera.position.x, camera.position.z);
         if (gy - terrainHeight(next.x, next.z) < -2.2) { /* steep drop allowed */ }
