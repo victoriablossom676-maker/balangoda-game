@@ -9,10 +9,10 @@ React වගේ latest ඒවා.
 | --- | --- | --- |
 | UI / HUD / menus | **React** (latest) + **TypeScript** | Professional component structure, type safety |
 | Build tool | **Vite** (latest) | Fast dev server + live preview, optimised production build |
-| 3D renderer | **Three.js** (latest) with **WebGPU** renderer, WebGL2 fallback | CryEngine-like look එකට browser එකේ උපරිම: PBR, shadows, bloom, fog |
-| 3D in React | **React Three Fiber** + **drei** | React components විදිහට scene එක, models load කරන්න ලේසියි |
+| 3D engine | **Babylon.js** (latest), **WebGPU** with WebGL2 fallback | Full game engine එකක්: PBR, shadows, bloom, fog, clustered lighting, large-world support. Amishka තෝරගත්තේ Three.js වෙනුවට (2026-12-31) |
+| React + engine | React canvas එක වටේ UI layer එක, Babylon scene එක direct | HUD/menus React, 3D world එක Babylon — frame එකට React re-render නෑ |
 | State | **Zustand** | HUD/game state, React re-render නැතුව fast |
-| Physics | **Rapier** (WASM) — ඕනේ වුණොත් | Realistic physics, fast |
+| Physics | **Havok** (Babylon built-in) | AAA games වල use කරන physics engine එක, Babylon එකටම built-in |
 | Models | GLB (glTF 2.0), Draco/Meshopt compression | Small download, fast load |
 | Textures | PBR (albedo/normal/roughness), KTX2 compression | Realistic surfaces, small size |
 | Post-processing | Bloom, SSAO, FXAA/MSAA, ACES tone mapping | AAA look එක |
