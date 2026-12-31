@@ -17,16 +17,16 @@ export function createGame(canvas: HTMLCanvasElement) {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.62, 0.76, 0.88, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogDensity = 0.0011;
+  scene.fogDensity = 0.00055;
   scene.fogColor = new Color3(0.72, 0.8, 0.88);
 
   const hemi = new HemisphericLight('sky', new Vector3(0.2, 1, 0.1), scene);
-  hemi.intensity = 0.85;
+  hemi.intensity = 0.95;
   hemi.groundColor = new Color3(0.35, 0.42, 0.3);
 
   const sun = new DirectionalLight('sun', new Vector3(-0.55, -1, 0.35), scene);
   sun.position = new Vector3(90, 130, -60);
-  sun.intensity = 2.6;
+  sun.intensity = 2.9;
   sun.diffuse = new Color3(1, 0.94, 0.84);
   const shadow = new ShadowGenerator(2048, sun);
   shadow.useBlurExponentialShadowMap = true;
@@ -143,7 +143,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   mapCam.upperBetaLimit = 1.35; mapCam.panningSensibility = 18; mapCam.wheelDeltaPercentage = 0.02;
   const applyMapMode = (on: boolean) => {
     scene.activeCamera = on ? mapCam : camera;
-    scene.fogDensity = on ? 0.00035 : 0.0016;
+    scene.fogDensity = on ? 0.0002 : 0.00055;
     if (on) { mapCam.target.set(player.x, 0, player.z); mapCam.attachControl(canvas, true); camera.detachControl(); document.exitPointerLock?.(); }
     else { mapCam.detachControl(); camera.attachControl(canvas, true); }
   };
@@ -151,8 +151,8 @@ export function createGame(canvas: HTMLCanvasElement) {
   // ACES tone mapping + bloom + FXAA
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure = 1.12;
-  scene.imageProcessingConfiguration.contrast = 1.08;
+  scene.imageProcessingConfiguration.exposure = 1.08;
+  scene.imageProcessingConfiguration.contrast = 1.15;
   const pipe = new DefaultRenderingPipeline('pipe', true, scene, [camera]);
   pipe.bloomEnabled = true; pipe.bloomThreshold = 0.82; pipe.bloomWeight = 0.32; pipe.bloomKernel = 48;
   pipe.fxaaEnabled = true;
