@@ -7,6 +7,7 @@ import { buildWorld } from './world';
 import { colliders } from './colliders';
 import { loadModels } from './models';
 import { terrainHeight } from './terrain';
+import townData from './data500.json';
 import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF';
 import { useGame } from '../store';
@@ -39,7 +40,31 @@ export function createGame(canvas: HTMLCanvasElement) {
   void SceneLoader.ImportMeshAsync('', 'models/', 'balangoda-town.glb', scene).then((r) => {
     r.meshes.forEach((m) => { m.receiveShadows = true; if (!m.name.startsWith('Terrain')) shadow.addShadowCaster(m); });
   }).catch((e) => console.warn('town glb failed', e));
-  void loadModels;
+  // collision: every building footprint AABB + stand structures
+  (townData as { buildings: { pts: number[][] }[] }).buildings.forEach((b) => {
+    const xs = b.pts.map((p) => p[0]), zs = b.pts.map((p) => p[1]);
+    colliders.push({ minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+  });
+  // third-party human models at stand + town
+  const humans: [string, number, number, number][] = [
+    ['human-man.glb', -2, 18, 0.4], ['human-walking-man.glb', 4, 12, 2.8],
+    ['human-business-man.glb', -14, 26, 1.2], ['human-person.glb', 18, 20, -0.7],
+    ['human-man.glb', -120, 90, 2.1], ['human-person.glb', -180, 140, 0.9],
+    ['human-walking-man.glb', -240, 210, 3.4], ['human-business-man.glb', -60, -40, 1.8],
+  ];
+  humans.forEach(([file, x, z, ry]) => {
+    void SceneLoader.ImportMeshAsync('', 'models/', file, scene).then((r) => {
+      const root = r.meshes[0];
+      const bb = root.getHierarchyBoundingVectors();
+      const h = bb.max.y - bb.min.y || 1;
+      const s = 1.72 / h;
+      root.scaling.setAll(s);
+      root.position.set(x, terrainHeight(x, z) - bb.min.y * s, z);
+      root.rotation.y = ry;
+      r.meshes.forEach((m) => shadow.addShadowCaster(m));
+      colliders.push({ minX: x - 0.35, maxX: x + 0.35, minZ: z - 0.35, maxZ: z + 0.35 });
+    }).catch(() => undefined);
+  });
 
   const camera = new UniversalCamera('player', new Vector3(-37, 1.7, 4), scene);
   camera.setTarget(new Vector3(10, 3, -6)); // look at bus stand
