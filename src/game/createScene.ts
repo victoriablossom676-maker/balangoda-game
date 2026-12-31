@@ -41,7 +41,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   }).catch((e) => console.warn('town glb failed', e));
   void loadModels;
 
-  const camera = new UniversalCamera('player', new Vector3(-23, 1.7, 25), scene);
+  const camera = new UniversalCamera('player', new Vector3(-37, 1.7, 4), scene);
   camera.setTarget(new Vector3(10, 3, -6)); // look at bus stand
   camera.minZ = 0.1; camera.maxZ = 900; camera.fov = 1.05;
   camera.attachControl(canvas, true);
