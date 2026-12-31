@@ -66,12 +66,25 @@ export function createGame(canvas: HTMLCanvasElement) {
     }).catch(() => undefined);
   });
 
-  const camera = new UniversalCamera('player', new Vector3(-37, 1.7, 4), scene);
-  camera.setTarget(new Vector3(10, 3, -6)); // look at bus stand
-  camera.minZ = 0.1; camera.maxZ = 900; camera.fov = 1.05;
+  // GTA-style third-person player character
+  const player = { x: -37, z: 4, ry: 1.9, vy: 0, jumpY: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0 };
+  void SceneLoader.ImportMeshAsync('', 'models/', 'human-walking-man.glb', scene).then((r) => {
+    const root = r.meshes[0];
+    const bb = root.getHierarchyBoundingVectors();
+    const s = 1.78 / ((bb.max.y - bb.min.y) || 1);
+    root.scaling.setAll(s);
+    player.baseY = -bb.min.y * s;
+    player.root = root;
+    r.meshes.forEach((m) => shadow.addShadowCaster(m));
+  }).catch(() => undefined);
+  const camera = new ArcRotateCamera('playerCam', -2.2, 1.12, 7.5, new Vector3(player.x, 2, player.z), scene);
+  camera.minZ = 0.1; camera.maxZ = 1200; camera.fov = 1.0;
+  camera.lowerRadiusLimit = 3.5; camera.upperRadiusLimit = 22;
+  camera.lowerBetaLimit = 0.25; camera.upperBetaLimit = 1.52;
+  camera.panningSensibility = 0;
   camera.attachControl(canvas, true);
   camera.keysUp = []; camera.keysDown = []; camera.keysLeft = []; camera.keysRight = [];
-  camera.angularSensibility = 2600;
+  camera.angularSensibilityX = 900; camera.angularSensibilityY = 900;
 
   // map (aerial) camera: top-down, drag to orbit/pan, wheel zoom, WASD pan
   const mapCam = new ArcRotateCamera('mapCam', -Math.PI / 2, 0.12, 900, new Vector3(0, 0, 0), scene);
@@ -80,7 +93,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   const applyMapMode = (on: boolean) => {
     scene.activeCamera = on ? mapCam : camera;
     scene.fogDensity = on ? 0.00035 : 0.0016;
-    if (on) { mapCam.target.set(camera.position.x, 0, camera.position.z); mapCam.attachControl(canvas, true); camera.detachControl(); document.exitPointerLock?.(); }
+    if (on) { mapCam.target.set(player.x, 0, player.z); mapCam.attachControl(canvas, true); camera.detachControl(); document.exitPointerLock?.(); }
     else { mapCam.detachControl(); camera.attachControl(canvas, true); }
   };
 
@@ -121,9 +134,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   const ku = (e: KeyboardEvent) => keys.delete(e.code);
   window.addEventListener('keydown', kd);
   window.addEventListener('keyup', ku);
-  canvas.addEventListener('click', () => {
-    if (useGame.getState().started && !useGame.getState().mapMode && document.pointerLockElement !== canvas) canvas.requestPointerLock();
-  });
+
 
   let fpsTimer = 0;
   engine.runRenderLoop(() => {
@@ -139,22 +150,39 @@ export function createGame(canvas: HTMLCanvasElement) {
       let fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - joy.y;
       let side = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + joy.x;
       const len = Math.hypot(fwd, side);
+      const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
       if (len > 0.01) {
         fwd /= Math.max(len, 1); side /= Math.max(len, 1);
-        const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 11 : 4.6;
-        const dir = camera.getDirection(new Vector3(0, 0, 1)); dir.y = 0; dir.normalize();
-        const right = camera.getDirection(new Vector3(1, 0, 0)); right.y = 0; right.normalize();
-        const move = dir.scale(fwd * speed * dt).add(right.scale(side * speed * dt));
-        const next = camera.position.add(move);
-        const blocked = colliders.some((c) => next.x > c.minX - 0.45 && next.x < c.maxX + 0.45 && next.z > c.minZ - 0.45 && next.z < c.maxZ + 0.45);
-        if (!blocked) camera.position.copyFrom(next);
-        const rr = Math.hypot(camera.position.x, camera.position.z);
-        if (rr > 1450) { camera.position.x *= 1450 / rr; camera.position.z *= 1450 / rr; }
-        // slope collision: block steps that climb too steeply
-        const gy = terrainHeight(camera.position.x, camera.position.z);
-        if (gy - terrainHeight(next.x, next.z) < -2.2) { /* steep drop allowed */ }
+        const speed = running ? 9.5 : 4.4;
+        // camera-relative movement (GTA style)
+        const a = camera.alpha;
+        const fx = -Math.cos(a), fz = -Math.sin(a);
+        const rx = -fz, rz = fx;
+        const mx = (fx * fwd + rx * side) * speed * dt;
+        const mz = (fz * fwd + rz * side) * speed * dt;
+        const nx = player.x + mx, nz = player.z + mz;
+        const blocked = colliders.some((c) => nx > c.minX - 0.45 && nx < c.maxX + 0.45 && nz > c.minZ - 0.45 && nz < c.maxZ + 0.45);
+        if (!blocked && Math.hypot(nx, nz) < 1450) { player.x = nx; player.z = nz; }
+        const targetRy = Math.atan2(mx, mz);
+        let d = targetRy - player.ry;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        player.ry += d * Math.min(1, dt * 12);
       }
-      camera.position.y = terrainHeight(camera.position.x, camera.position.z) + 1.7 + Math.sin(performance.now() / 190) * (len > 0.01 ? 0.035 : 0.008);
+      // jump
+      if (keys.has('Space') && player.jumpY === 0) player.vy = 5.2;
+      if (player.vy !== 0 || player.jumpY > 0) {
+        player.jumpY += player.vy * dt;
+        player.vy -= 14 * dt;
+        if (player.jumpY <= 0) { player.jumpY = 0; player.vy = 0; }
+      }
+      const gy = terrainHeight(player.x, player.z);
+      if (player.root) {
+        const bob = len > 0.01 ? Math.abs(Math.sin(performance.now() / (running ? 130 : 180))) * 0.09 : 0;
+        player.root.position.set(player.x, gy + player.baseY + player.jumpY + bob, player.z);
+        player.root.rotation.y = player.ry;
+      }
+      camera.target.set(player.x, gy + 1.75 + player.jumpY, player.z);
     }
     fpsTimer += dt;
     if (fpsTimer > 0.5) {
@@ -165,7 +193,8 @@ export function createGame(canvas: HTMLCanvasElement) {
         useGame.getState().set({ quality: 'smooth' });
       }
     }
-    sun.position.set(camera.position.x + 90, camera.position.y + 130, camera.position.z - 60);
+    sun.position.set(player.x + 90, terrainHeight(player.x, player.z) + 130, player.z - 60);
+    sun.setDirectionToTarget(new Vector3(player.x, terrainHeight(player.x, player.z), player.z));
     scene.render();
   });
 
