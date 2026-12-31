@@ -99,7 +99,7 @@ export function createGame(canvas: HTMLCanvasElement) {
     const entry = { root: null as null | import('@babylonjs/core').AbstractMesh, pts: road.pts, i: k * 3, t: (k % 5) / 5, speed: 1.1 + (k % 4) * 0.25, baseY: 0, phase: k * 1.7 };
     npcs.push(entry);
     void SceneLoader.ImportMeshAsync('', 'models/', npcFiles[0], scene).then((r) => {
-      const walk = r.animationGroups.find((g) => g.name === 'walk');
+      const walk = r.animationGroups.find((g) => g.name === 'Walk');
       if (walk) { walk.speedRatio = 0.9 + (k % 4) * 0.12; walk.play(true); }
       const root = r.meshes[0];
       const bb = root.getHierarchyBoundingVectors();
@@ -296,10 +296,10 @@ export function createGame(canvas: HTMLCanvasElement) {
         if (player.jumpY <= 0) { player.jumpY = 0; player.vy = 0; }
       }
       // realistic animation state: idle / walk / run
-      const want = car.driving ? '' : len > 0.01 ? (running ? 'run' : 'walk') : 'idle';
+      const want = car.driving ? '' : len > 0.01 ? (running ? 'Run' : 'Walk') : 'Idle';
       if (want !== player.state) {
         Object.values(player.anims).forEach((g) => g.stop());
-        if (want && player.anims[want]) player.anims[want].play(true);
+        if (want && player.anims[want] || player.anims['Idle']) player.anims[want].play(true);
         player.state = want;
       }
       const gy = terrainHeight(player.x, player.z);
