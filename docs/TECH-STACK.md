@@ -28,3 +28,22 @@ React වගේ latest ඒවා.
   හැම build එකකම loading screen එකේ build stamp එක පේන්න ඕනේ.
 - Code එක `src/` ඇතුළේ modules විදිහට: components, scene, world, controls, hud.
   එක ලොකු file එකක් නෙවෙයි.
+
+## High-quality latest technology (quality එක වැඩි කරන ඒවා)
+
+- **WebGPU compute shaders** — GPU එකෙන්ම particles, grass, culling වගේ වැඩ.
+- **Clustered lighting** (Babylon 9) — lights සිය ගාණක් වුණත් FPS නොබැහැ: street lights, කඩ lights, වාහන headlights.
+- **Volumetric lighting** — උදේ මීදුම මැදින් එන sunlight shafts, බලංගොඩ උදේ look එකට.
+- **Gaussian Splatting** — ඇත්ත තැනක් photo වලින් 3D scan එකක් වගේ දාන්න පුළුවන් latest tech එක. Landmark එකකට හොඳයි, හැබැයි collision/edit කරන්න අමාරුයි, ඒ නිසා main world එක mesh වලින්, splat එක විශේෂ තැන්වලට විතරක්.
+- **PBR + IBL/HDRI lighting** — ඇත්ත ලෝකේ ආලෝකය වගේ materials උඩ වැටෙන විදිහ.
+- **TAA + post-processing** — bloom, SSAO, depth of field, motion blur, ACES tone mapping.
+- **LOD + GPU instancing + occlusion culling** — ඈත දේවල් සරලව, ලඟ දේවල් detail එකට; ගස්/කණු දාස් ගාණක් FPS නොබැහැ.
+- **Streaming world (tiles)** — මුළු town එකම එකපාර load නොකර, යන යන පැත්ත load වෙන විදිහ.
+- **KTX2/Basis textures + Draco/Meshopt models** — quality එක එහෙමම, download size එක පොඩියි.
+- **WebAssembly + Web Workers** — physics/AI වැඩ main thread එකෙන් වෙන් කරලා, FPS එක රැකගන්න.
+- **Animation retargeting** — එක animation එකක් වෙනස් චරිතවලට දාන්න.
+- **Spatial audio (Web Audio)** — වාහන, කුරුල්ලෝ, පාරේ සද්දේ direction එකත් එක්ක.
+- **PWA + OPFS cache** — දෙවෙනි පාර load වෙන්නේ ඉක්මනට, offline වුණත් වැඩ.
+
+නෑ කියන්න ඕනේ ඒවා: DLSS/ray tracing වගේ AAA tech browser එකේ තාම practical නෑ.
+Quality එක එන්නේ engine එකෙන් විතරක් නෙවෙයි — හොඳ models, textures, lighting එකෙන්.
