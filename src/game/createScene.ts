@@ -67,7 +67,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   });
 
   // driveable car (F to enter/exit) + traffic
-  const car = { x: -33, z: 9, ry: 2.4, speed: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, driving: false };
+  const car = { x: 86, z: 2, ry: 2.4, speed: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, driving: false };
   void SceneLoader.ImportMeshAsync('', 'models/', 'veh-car.glb', scene).then((r) => {
     const root = r.meshes[0];
     const bb = root.getHierarchyBoundingVectors();
@@ -117,7 +117,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   mmap.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:20;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(20,40,25,.75);pointer-events:none';
   document.body.appendChild(mmap);
   // GTA-style third-person player character
-  const player = { x: -37, z: 4, ry: 1.9, vy: 0, jumpY: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, anims: {} as Record<string, import('@babylonjs/core').AnimationGroup>, state: '' };
+  const player = { x: 81, z: -4, ry: 1.9, vy: 0, jumpY: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, anims: {} as Record<string, import('@babylonjs/core').AnimationGroup>, state: '' };
   void SceneLoader.ImportMeshAsync('', 'models/', 'player.glb', scene).then((r) => {
     r.animationGroups.forEach((g) => { player.anims[g.name] = g; g.stop(); });
     const root = r.meshes[0];
