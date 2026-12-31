@@ -37,58 +37,12 @@ function plane(name: string, w: number, d: number, x: number, y: number, z: numb
 }
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-/* buildings */
-function roofPrism(w: number, h: number, d: number, x: number, y: number, z: number, mat: PBRMaterial) {
-  // triangular prism via cylinder with 3 tessellations, rotated
-  const r = MeshBuilder.CreateCylinder('roof', { diameterTop: 0, diameterBottom: 1, height: 1, tessellation: 4 }, S);
-  r.scaling.set(w * 0.72, h, d * 0.72);
-  r.rotation.y = Math.PI / 4;
-  r.position.set(x, y + h / 2, z);
-  r.material = mat; shadow.addShadowCaster(r);
-  return r;
-}
-interface ShopOpts { name: string; sub?: string; bg: string; wall: string; roof: string; storeys: number; w: number; sign?: boolean }
-function shop(z: number, o: ShopOpts) {
-  const depth = rand(9, 13), x = 6.2 + depth / 2, h = o.storeys * 3.3;
-  const wall = pbr('wall', o.wall, 0.9);
-  box(o.name, depth, h, o.w, x, h / 2, z, wall, 0, true);
-  roofPrism(depth + 1.2, 1.9, o.w + 1.2, x, h, z, pbr('roof', '#ffffff', 0.95, roofTex(S, o.roof), 3, 3));
-  // shopfront glass + door facing road (-X face)
-  const glass = pbr('glass', '#1c2b33', 0.15); glass.metallic = 0.4;
-  plane('shopGlass', o.w * 0.72, 2.4, 6.14, 1.35, z, glass, 0).rotation.y = -Math.PI / 2;
-  // awning canopy
-  const awn = box('awning', 1.9, 0.09, o.w * 0.9, 5.35, 2.85, z, pbr('awn', '#37474f', 0.8));
-  awn.rotation.z = 0.18;
-  // windows upstairs
-  if (o.storeys > 1) for (let i = 0; i < Math.floor(o.w / 3); i++) {
-    plane('win', 1.5, 1.5, 6.14, 4.9, z - o.w / 2 + 2 + i * 3, glass, 0).rotation.y = -Math.PI / 2;
-  }
-  if (o.sign !== false) {
-    const sign = plane('sign', o.w * 0.94, 1.25, 6.1, h - 0.75, z,
-      (() => { const m = new StandardMaterial('signM', S); m.diffuseTexture = signTex(S, o.name, o.sub ?? '', o.bg); m.emissiveColor = new Color3(0.55, 0.55, 0.55); return m; })(), 0);
-    sign.rotation.y = -Math.PI / 2;
-  }
-  // dirt/concrete forecourt
-  plane('forecourt', 2.6, o.w, 4.9, 0.015, z, pbr('fore', '#ffffff', 1, dirtTex(S), 1, 3));
-}
-
 /* main build */
 export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
   S = scene; shadow = shadowGen;
-  const ROAD_LEN = 460;
+  const ROAD_LEN = 460; void ROAD_LEN;
 
-  // ground base (grass everywhere, road/shops on top)
-  plane('ground', 700, 700, -40, -0.05, 0, pbr('ground', '#ffffff', 1, grassTex(S), 90, 90));
-
-  /* road */
-  const road = plane('road', 7.6, ROAD_LEN, 0, 0.02, 0, pbr('asphalt', '#ffffff', 0.96, asphaltTex(S), 1.6, 90));
-  road.receiveShadows = true;
   const paint = pbr('paint', '#e9eae4', 0.8);
-  for (const sx of [-3.55, 3.55]) plane('edgeLine', 0.16, ROAD_LEN, sx, 0.035, 0, paint);
-  for (let z = -ROAD_LEN / 2 + 3; z < ROAD_LEN / 2; z += 7) {
-    if (z > 12 && z < 30) continue; // zebra area
-    plane('dash', 0.15, 3, 0, 0.035, z, paint);
-  }
   // zebra crossing ~20 m SE of point
   for (let i = 0; i < 6; i++) plane('zebra', 0.85, 4.6, -3.1 + i * 1.25, 0.04, 21, paint);
   // zig-zag markings approaching zebra
@@ -174,35 +128,11 @@ export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
     box('posterStake', 0.07, 1.1, 0.07, -7.7, 0.55, z, gateMat);
   }
 
-  /* college grounds + buildings behind wall */
-  plane('field', 190, 260, -105, 0.01, 45, pbr('field', '#ffffff', 1, grassTex(S), 45, 60));
-  // olive-green building behind wall NW
-  box('collegeBldg', 16, 4.2, 30, -22, 2.1, -55, pbr('olive', '#7d8461', 0.9), 0, true);
-  roofPrism(17.5, 2.4, 31.5, -22, 4.2, -55, pbr('roof', '#ffffff', 0.95, roofTex(S, '#5d4037'), 5, 8));
   // building behind gate with brown tiled roof + flag
-  box('gateBldg', 14, 4.6, 20, -30, 2.3, 6, pbr('cream', '#e8e0c8', 0.9), 0, true);
-  roofPrism(15.5, 2.8, 21.5, -30, 4.6, 6, pbr('roof', '#ffffff', 0.95, roofTex(S, '#6d3b2a'), 5, 6));
   const flagPole = MeshBuilder.CreateCylinder('flagPole', { diameter: 0.09, height: 9, tessellation: 6 }, S);
   flagPole.position.set(-16, 4.5, 0); flagPole.material = pbr('pole', '#cfd4d6', 0.4);
   const flag = plane('flag', 2.4, 1.3, -16, 8.2, 1.25, pbr('flag', '#f5f3ea', 0.9), 0);
   flag.rotation.y = Math.PI / 2;
-  // far school blocks S edge of grounds
-  for (const [x, z, w] of [[-70, 150, 46], [-45, 168, 34], [-95, 132, 30]] as const) {
-    box('schoolBlock', 13, 7.5, w, x, 3.75, z, pbr('school', '#e6ddc4', 0.9), 0, true);
-    roofPrism(14.5, 2.6, w + 1.5, x, 7.5, z, pbr('roof', '#ffffff', 0.95, roofTex(S, '#7a3b2e'), 4, 10));
-  }
-
-  /* NE shop frontage (from Street View + current map labels) */
-  shop(-46, { name: 'LANKA TILES', sub: 'SHOWROOM • WAREHOUSE', bg: '#8c1d18', wall: '#d9d4c7', roof: '#6b6f72', storeys: 1, w: 26 });
-  shop(-24, { name: 'HARDWARE', sub: 'බලංගොඩ', bg: '#b34700', wall: '#e07b39', roof: '#7a3b2e', storeys: 2, w: 15 });
-  shop(-9, { name: 'CITY STORES', sub: '', bg: '#a61c1c', wall: '#e8913f', roof: '#6d3b2a', storeys: 2, w: 14 });
-  shop(9, { name: 'නව කඩය', sub: 'BALANGODA', bg: '#20242a', wall: '#f0ede4', roof: '#4a3a30', storeys: 2, w: 15 });
-  shop(27, { name: 'JUICE', sub: 'FRESH • COOL', bg: '#1e7a4c', wall: '#f3ead2', roof: '#7a3b2e', storeys: 2, w: 13 });
-  shop(42, { name: 'NEW JC HARDWARE', sub: '', bg: '#14406e', wall: '#e8e2d2', roof: '#5d4037', storeys: 2, w: 15 });
-  shop(58, { name: 'STUDIO THARANGA', sub: '', bg: '#4a235a', wall: '#efe9dc', roof: '#6d3b2a', storeys: 2, w: 14 });
-  shop(73, { name: 'HEALTHWAY', sub: 'PHARMACY', bg: '#0e6e5c', wall: '#f4f6f2', roof: '#546e7a', storeys: 2, w: 14 });
-  shop(92, { name: 'AUTO FUNCTION', sub: '', bg: '#263238', wall: '#dcd6c4', roof: '#6b6f72', storeys: 2, w: 18 });
-  shop(-66, { name: 'CAFE LAVENDER', sub: '', bg: '#5e35b1', wall: '#ede7f6', roof: '#4a3a30', storeys: 2, w: 15 });
   // brick stacks in Lanka Tiles yard
   const brick = pbr('brick', '#a0402c', 0.95);
   for (let sIdx = 0; sIdx < 7; sIdx++) {
@@ -239,12 +169,6 @@ export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
       points: [new Vector3(-5.6, 8.9, dz), new Vector3(0, 7.9, dz + 3), new Vector3(7, 8.6, dz + 7)],
     }, wireMat, S);
   }
-  for (const z of [-70, -35, 35, 70, 115]) {
-    const lp = MeshBuilder.CreateCylinder('lampPole', { diameter: 0.16, height: 7.5, tessellation: 8 }, S);
-    lp.position.set(5.1, 3.75, z); lp.material = pbr('lamp', '#6e7478', 0.6);
-    box('lampArm', 1.7, 0.09, 0.09, 4.35, 7.45, z, pbr('lamp', '#6e7478', 0.6));
-    box('lampHead', 0.55, 0.12, 0.28, 3.6, 7.4, z, pbr('lampHead', '#2c3136', 0.5));
-  }
   // pedestrian crossing sign NE of zebra
   const signPole = MeshBuilder.CreateCylinder('signPole', { diameter: 0.07, height: 2.6, tessellation: 6 }, S);
   signPole.position.set(4.9, 1.3, 14.5); signPole.material = poleMat;
@@ -252,11 +176,4 @@ export function buildWorld(scene: Scene, shadowGen: ShadowGenerator) {
   ped.rotation.y = -Math.PI / 2;
   plane('pedTri', 0.6, 0.55, 4.88, 2.9, 14.5, pbr('pedW', '#f2f3ef', 0.6), 0).rotation.y = -Math.PI / 2;
 
-  /* distant hills NW + SE */
-  const hillMat = pbr('hill', '#3d6440', 1, grassTex(S), 24, 8);
-  for (const [x, z, r, h] of [[-190, -330, 260, 95], [150, -360, 300, 110], [-160, 350, 280, 90],
-    [190, 330, 320, 105], [-330, 40, 300, 120], [330, -60, 300, 100]] as const) {
-    const hill = MeshBuilder.CreateSphere('hill', { diameter: r * 2, segments: 20 }, S);
-    hill.position.set(x, -r + h, z); hill.material = hillMat;
-  }
 }

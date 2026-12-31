@@ -5,6 +5,7 @@ import {
 } from '@babylonjs/core';
 import { buildWorld, colliders } from './world';
 import { loadModels } from './models';
+import { buildTerrain, terrainHeight } from './terrain';
 import { useGame } from '../store';
 
 export function createGame(canvas: HTMLCanvasElement) {
@@ -31,6 +32,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   sun.autoUpdateExtends = false;
   sun.orthoLeft = -130; sun.orthoRight = 130; sun.orthoTop = 130; sun.orthoBottom = -130;
 
+  buildTerrain(scene, shadow);
   buildWorld(scene, shadow);
   void loadModels(scene, shadow); // third-party free GLB models, async
 
@@ -93,13 +95,24 @@ export function createGame(canvas: HTMLCanvasElement) {
         const next = camera.position.add(move);
         const blocked = colliders.some((c) => next.x > c.minX - 0.45 && next.x < c.maxX + 0.45 && next.z > c.minZ - 0.45 && next.z < c.maxZ + 0.45);
         if (!blocked) camera.position.copyFrom(next);
-        camera.position.x = Math.max(-170, Math.min(60, camera.position.x));
-        camera.position.z = Math.max(-210, Math.min(210, camera.position.z));
+        const rr = Math.hypot(camera.position.x, camera.position.z);
+        if (rr > 495) { camera.position.x *= 495 / rr; camera.position.z *= 495 / rr; }
+        // slope collision: block steps that climb too steeply
+        const gy = terrainHeight(camera.position.x, camera.position.z);
+        if (gy - terrainHeight(next.x, next.z) < -2.2) { /* steep drop allowed */ }
       }
-      camera.position.y = 1.7 + Math.sin(performance.now() / 190) * (len > 0.01 ? 0.035 : 0.008);
+      camera.position.y = terrainHeight(camera.position.x, camera.position.z) + 1.7 + Math.sin(performance.now() / 190) * (len > 0.01 ? 0.035 : 0.008);
     }
     fpsTimer += dt;
-    if (fpsTimer > 0.5) { fpsTimer = 0; useGame.getState().set({ fps: Math.round(engine.getFps()) }); }
+    if (fpsTimer > 0.5) {
+      fpsTimer = 0;
+      const fps = Math.round(engine.getFps());
+      useGame.getState().set({ fps });
+      if (fps > 0 && fps < 28 && useGame.getState().quality === 'ultra' && useGame.getState().started) {
+        useGame.getState().set({ quality: 'smooth' });
+      }
+    }
+    sun.position.set(camera.position.x + 90, camera.position.y + 130, camera.position.z - 60);
     scene.render();
   });
 

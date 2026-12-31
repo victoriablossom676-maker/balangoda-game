@@ -1,6 +1,7 @@
 import { Scene, SceneLoader, ShadowGenerator, AssetContainer, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { colliders } from './world';
+import { terrainHeight, roadPoint, treesData } from './terrain';
 
 // Third-party free models (see docs/MODELS.md for sources + licences).
 // Mint CC0 realistic vehicles/trees, Polyfork CC BY bench/sign.
@@ -30,7 +31,9 @@ async function place(scene: Scene, shadow: ShadowGenerator, file: string, o: Pla
   // align longest horizontal axis to Z (road direction) for vehicles
   const alignZ = o.length && size.x > size.z ? Math.PI / 2 : 0;
   root.rotation.y = alignZ + (o.ry ?? 0);
-  root.position.set(o.x, (o.y ?? 0) - min.y * scale, o.z);
+  const cx = (min.x + max.x) / 2 * scale, cz = (min.z + max.z) / 2 * scale;
+  const cos = Math.cos(root.rotation.y), sin = Math.sin(root.rotation.y);
+  root.position.set(o.x - (cx * cos + cz * sin), (o.y ?? terrainHeight(o.x, o.z)) - min.y * scale, o.z - (-cx * sin + cz * cos));
   root.getChildMeshes().forEach((m) => { m.receiveShadows = true; shadow.addShadowCaster(m); });
   if (o.collide) {
     const w = Math.max(size.x, size.z) * scale;
@@ -45,40 +48,43 @@ export async function loadModels(scene: Scene, shadow: ShadowGenerator) {
   const jobs: Promise<unknown>[] = [];
   const P = (file: string, o: PlaceOpts) => jobs.push(place(scene, shadow, file, o).catch((e) => console.warn('model failed', file, e)));
 
-  // coconut palms on SW bank + behind wall / shops
-  for (let z = 18; z < 145; z += rand(9, 15)) P('coconut-palm-tree.glb', { x: rand(-13.5, -8.5), z, y: rand(0.5, 1.4), height: rand(8, 12), ry: rand(0, 6.3) });
-  P('coconut-palm-tree.glb', { x: -8.6, z: -11, y: 0.3, height: 10.5 });
-  P('coconut-palm-tree.glb', { x: -8.8, z: 13, y: 0.4, height: 11 });
-  for (let i = 0; i < 8; i++) P('coconut-palm-tree.glb', { x: rand(22, 48), z: rand(-110, 130), height: rand(8, 12), ry: rand(0, 6.3) });
+  // trees across the 500 m radius (positions precomputed avoiding roads/buildings)
+  treesData.forEach(([x, z, h], i) => {
+    const nearRoad = Math.abs(x) < 26;
+    if (nearRoad && i % 2 === 0) P('coconut-palm-tree.glb', { x, z, height: h + 1.5, ry: rand(0, 6.3) });
+    else if (i % 17 === 0) P('banyan-tree.glb', { x, z, height: h + 2, ry: rand(0, 6.3) });
+    else P('realistic-green-tree.glb', { x, z, height: h, ry: rand(0, 6.3) });
+  });
+  // hero palms flanking the college gate
+  P('coconut-palm-tree.glb', { x: -8.6, z: -11, height: 10.5 });
+  P('coconut-palm-tree.glb', { x: -8.8, z: 13, height: 11 });
 
-  // broadleaf trees: behind SW wall, college grounds belts, behind shops
-  for (let z = -125; z < -16; z += rand(11, 18)) P('realistic-green-tree.glb', { x: rand(-17, -10), z, height: rand(8, 12), ry: rand(0, 6.3) });
-  for (let i = 0; i < 16; i++) P('realistic-green-tree.glb', { x: rand(-150, -35), z: rand(-80, 185), height: rand(8, 13), ry: rand(0, 6.3) });
-  for (let i = 0; i < 9; i++) P('realistic-green-tree.glb', { x: rand(24, 55), z: rand(-115, 135), height: rand(8, 12), ry: rand(0, 6.3) });
-  P('realistic-green-tree.glb', { x: -10, z: -6, height: 11 });
-  P('banyan-tree.glb', { x: -26, z: -34, height: 13 });
-  P('banyan-tree.glb', { x: -40, z: 60, height: 14 });
-  P('banyan-tree.glb', { x: 30, z: -80, height: 12 });
-
-  // parked vehicles (NE forecourt / shoulder, SW wall) — as in Street View
-  P('veh-van.glb', { x: 4.9, z: -18, length: 5.2, collide: true });
-  P('veh-van.glb', { x: 4.9, z: 34, length: 5.2, ry: Math.PI, collide: true });
-  P('veh-car.glb', { x: 4.9, z: 2, length: 4.5, collide: true });
-  P('veh-pickup.glb', { x: 4.9, z: -38, length: 5.1, ry: Math.PI, collide: true });
-  P('veh-tuk.glb', { x: -4.9, z: -9, length: 2.7, collide: true });
-  P('veh-tuk.glb', { x: 4.9, z: 64, length: 2.7, ry: Math.PI, collide: true });
-  P('veh-motorbike.glb', { x: 4.7, z: 18, length: 2.1, ry: 0.4 });
-  P('veh-bicycle.glb', { x: -5.1, z: 6.5, length: 1.8, ry: -0.3 });
-  P('veh-lorry.glb', { x: 2.2, z: -95, length: 8.5, collide: true });
+  // parked vehicles offset from the real road centreline (never in carriageway)
+  const veh = (file: string, s: number, off: number, len: number, flip = false) => {
+    const p = roadPoint(s, off);
+    P(file, { x: p.x, z: p.z, y: p.y, length: len, ry: p.ry + (flip ? Math.PI : 0), collide: true });
+  };
+  veh('veh-van.glb', -18, 5.1, 5.2); veh('veh-van.glb', 34, 5.1, 5.2, true);
+  veh('veh-car.glb', 2, 5.1, 4.5); veh('veh-pickup.glb', -38, 5.1, 5.1, true);
+  veh('veh-tuk.glb', -9, -5.1, 2.7); veh('veh-tuk.glb', 64, 5.1, 2.7, true);
+  veh('veh-motorbike.glb', 18, 4.9, 2.1); veh('veh-bicycle.glb', 6.5, -5.3, 1.8);
+  veh('veh-lorry.glb', -95, 2.4, 8.5);
+  veh('veh-ambulance.glb', 130, 5.1, 5.6, true); veh('veh-police.glb', -150, 5.1, 5.0);
   // 3 old red buses on SW bank (Jun 2022 Street View)
-  P('veh-bus.glb', { x: -11.5, z: 52, y: 1.0, length: 10.8, collide: true });
-  P('veh-bus.glb', { x: -14.4, z: 53, y: 1.35, length: 10.8, ry: 0.05, collide: true });
-  P('veh-bus.glb', { x: -17.3, z: 54, y: 1.7, length: 10.8, ry: -0.04, collide: true });
+  P('veh-bus.glb', { x: -11.5, z: 52, length: 10.8, collide: true });
+  P('veh-bus.glb', { x: -14.4, z: 53, length: 10.8, ry: 0.05, collide: true });
+  P('veh-bus.glb', { x: -17.3, z: 54, length: 10.8, ry: -0.04, collide: true });
 
-  // utility poles along SW side
-  for (let z = -160; z <= 170; z += 33) P('utility-pole.glb', { x: -5.6, z, height: 9.5, ry: Math.PI / 2 });
+  // utility poles SW shoulder + street lamps NE shoulder, following road curve
+  for (let s = -460; s <= 460; s += 33) {
+    const p = roadPoint(s, -5.9);
+    P('utility-pole.glb', { x: p.x, z: p.z, y: p.y, height: 9.5, ry: p.ry + Math.PI / 2 });
+  }
+  for (let s = -440; s <= 440; s += 44) {
+    const p = roadPoint(s, 5.4);
+    P('street-lamp.glb', { x: p.x, z: p.z, y: p.y, height: 7.5, ry: p.ry - Math.PI / 2 });
+  }
 
-  // bench + road sign near gate / zebra
   P('bench-wooden.glb', { x: -5.2, z: -14, length: 1.9, ry: Math.PI / 2 });
   P('road-sign.glb', { x: 5.0, z: 26, height: 2.9, ry: -Math.PI / 2 });
 
