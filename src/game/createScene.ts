@@ -34,7 +34,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   sun.orthoLeft = -130; sun.orthoRight = 130; sun.orthoTop = 130; sun.orthoBottom = -130;
 
   buildTerrain(scene, shadow);
-  buildWorld(scene, shadow);
+  // stand area: roads/buildings/terrain only, no custom point features
   void loadModels(scene, shadow); // third-party free GLB models, async
 
   const camera = new UniversalCamera('player', new Vector3(1.6, 1.7, -6), scene);
