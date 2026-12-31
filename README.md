@@ -10,12 +10,11 @@ Each step is finished, played and approved before the next one starts.
 
 GitHub Pages link එක repo එකේ About එකේ තියෙනවා. (Live link is in the repository About section.)
 
-## Current build
+## Current status
 
-- **Step 1 v1 — Clock Tower junction** (2026-12-31)
-- බලංගොඩ ඔරලෝසු කණුව: සුදු කණු 4, කොළ diagonal cladding, පැති 4ටම live වෙලාව පෙන්වන LED clock, කොළ උළු pyramidal වහලය
-- Roundabout එකයි පාරවල් 4යි: A4 (උතුර/දකුණ), Barnes Rathwaththa Mawatha, AB7 Balangoda Bypass
-- Zebra crossings, splitter islands, කඩ සාප්පු, තල් ගස්, දිශා පුවරු (බණ්ඩාරවෙල, කොළඹ 143 km)
+- **Code එක delete කරලා තියෙන්නේ** (2026-12-31, Amishka ගේ තීරණය). Folder එකයි repo එකයි විතරයි තියෙන්නේ.
+- අලුත් build එක පටන් ගන්නේ Amishka එවන map point එකෙන්: ඒ point එකේ 360 Street View එකයි satellite එකයි analyze කරලා, එතන ඉඳන් complete වෙනකම් හදාගෙන යනවා.
+- ඒ වෙනකම් live link එකේ game එකක් නෑ.
 
 ## Controls
 
@@ -46,8 +45,7 @@ balangoda-game/
 
 ## Roadmap
 
-- [x] Step 1 — Clock Tower junction
-- [ ] Step 2 — (Amishka තෝරන ඊළඟ කෑල්ල / next piece, chosen after Step 1 approval)
+- [ ] අලුත් ආරම්භය — Amishka එවන map point එක (awaiting the point)
 
 ## Notes
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Code removed — 2026-12-31
+
+- Amishka ගේ තීරණයෙන් Step 1 v1 code එක delete කළා. Folder එකයි repo එකයි තියාගත්තා.
+- අලුත් build එක Amishka එවන map point එකෙන්, 360 view එක analyze කරලා පටන් ගන්නවා.
+
 ## Step 1 v1 — 2026-12-31
 
 - අලුත් project එක මුල ඉඳන් පටන් ගත්තා (පරණ balangoda-town project එක අතහැරලා).
