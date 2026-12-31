@@ -179,6 +179,7 @@ export function createGame(canvas: HTMLCanvasElement) {
   // movement (WASD / arrows / touch joystick via window.__joy)
   const keys = new Set<string>();
   const kd = (e: KeyboardEvent) => {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.code === 'KeyM') useGame.getState().set({ mapMode: !useGame.getState().mapMode });
     if (e.code === 'KeyF') {
@@ -216,7 +217,8 @@ export function createGame(canvas: HTMLCanvasElement) {
         const mx = (fx * fwd + rx * side) * speed * dt;
         const mz = (fz * fwd + rz * side) * speed * dt;
         const nx = player.x + mx, nz = player.z + mz;
-        const blocked = colliders.some((c) => nx > c.minX - 0.45 && nx < c.maxX + 0.45 && nz > c.minZ - 0.45 && nz < c.maxZ + 0.45);
+        const inside = colliders.some((c) => player.x > c.minX - 0.45 && player.x < c.maxX + 0.45 && player.z > c.minZ - 0.45 && player.z < c.maxZ + 0.45);
+        const blocked = !inside && colliders.some((c) => nx > c.minX - 0.45 && nx < c.maxX + 0.45 && nz > c.minZ - 0.45 && nz < c.maxZ + 0.45);
         if (!blocked && Math.hypot(nx, nz) < 1450) { player.x = nx; player.z = nz; }
         const targetRy = Math.atan2(mx, mz);
         let d = targetRy - player.ry;
