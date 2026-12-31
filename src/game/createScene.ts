@@ -92,13 +92,15 @@ export function createGame(canvas: HTMLCanvasElement) {
   });
   // NPC pedestrians walking pavements/roadsides
   const npcs: { root: import('@babylonjs/core').AbstractMesh | null; pts: number[][]; i: number; t: number; speed: number; baseY: number; phase: number }[] = [];
-  const npcFiles = ['human-man.glb', 'human-walking-man.glb', 'human-business-man.glb', 'human-person.glb'];
+  const npcFiles = ['player.glb'];
   for (let k = 0; k < 14; k++) {
     const road = mainRoads[k % Math.max(mainRoads.length, 1)];
     if (!road) break;
     const entry = { root: null as null | import('@babylonjs/core').AbstractMesh, pts: road.pts, i: k * 3, t: (k % 5) / 5, speed: 1.1 + (k % 4) * 0.25, baseY: 0, phase: k * 1.7 };
     npcs.push(entry);
-    void SceneLoader.ImportMeshAsync('', 'models/', npcFiles[k % 4], scene).then((r) => {
+    void SceneLoader.ImportMeshAsync('', 'models/', npcFiles[0], scene).then((r) => {
+      const walk = r.animationGroups.find((g) => g.name === 'walk');
+      if (walk) { walk.speedRatio = 0.9 + (k % 4) * 0.12; walk.play(true); }
       const root = r.meshes[0];
       const bb = root.getHierarchyBoundingVectors();
       const s = 1.72 / ((bb.max.y - bb.min.y) || 1);
@@ -115,8 +117,9 @@ export function createGame(canvas: HTMLCanvasElement) {
   mmap.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:20;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(20,40,25,.75);pointer-events:none';
   document.body.appendChild(mmap);
   // GTA-style third-person player character
-  const player = { x: -37, z: 4, ry: 1.9, vy: 0, jumpY: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0 };
-  void SceneLoader.ImportMeshAsync('', 'models/', 'human-walking-man.glb', scene).then((r) => {
+  const player = { x: -37, z: 4, ry: 1.9, vy: 0, jumpY: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, anims: {} as Record<string, import('@babylonjs/core').AnimationGroup>, state: '' };
+  void SceneLoader.ImportMeshAsync('', 'models/', 'player.glb', scene).then((r) => {
+    r.animationGroups.forEach((g) => { player.anims[g.name] = g; g.stop(); });
     const root = r.meshes[0];
     const bb = root.getHierarchyBoundingVectors();
     const s = 1.78 / ((bb.max.y - bb.min.y) || 1);
@@ -292,9 +295,16 @@ export function createGame(canvas: HTMLCanvasElement) {
         player.vy -= 14 * dt;
         if (player.jumpY <= 0) { player.jumpY = 0; player.vy = 0; }
       }
+      // realistic animation state: idle / walk / run
+      const want = car.driving ? '' : len > 0.01 ? (running ? 'run' : 'walk') : 'idle';
+      if (want !== player.state) {
+        Object.values(player.anims).forEach((g) => g.stop());
+        if (want && player.anims[want]) player.anims[want].play(true);
+        player.state = want;
+      }
       const gy = terrainHeight(player.x, player.z);
       if (player.root) {
-        const bob = len > 0.01 ? Math.abs(Math.sin(performance.now() / (running ? 130 : 180))) * 0.09 : 0;
+        const bob = 0;
         player.root.position.set(player.x, gy + player.baseY + player.jumpY + bob, player.z);
         player.root.rotation.y = player.ry;
       }
