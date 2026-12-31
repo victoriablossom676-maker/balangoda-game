@@ -1,6 +1,6 @@
 import {
   Engine, Scene, Vector3, Color3, Color4, HemisphericLight, DirectionalLight,
-  ShadowGenerator, UniversalCamera, DefaultRenderingPipeline, ImageProcessingConfiguration,
+  ShadowGenerator, UniversalCamera, ArcRotateCamera, DefaultRenderingPipeline, ImageProcessingConfiguration,
   SSAO2RenderingPipeline,
 } from '@babylonjs/core';
 import { buildWorld } from './world';
@@ -44,6 +44,17 @@ export function createGame(canvas: HTMLCanvasElement) {
   camera.keysUp = []; camera.keysDown = []; camera.keysLeft = []; camera.keysRight = [];
   camera.angularSensibility = 2600;
 
+  // map (aerial) camera: top-down, drag to orbit/pan, wheel zoom, WASD pan
+  const mapCam = new ArcRotateCamera('mapCam', -Math.PI / 2, 0.12, 420, new Vector3(0, 0, 0), scene);
+  mapCam.minZ = 1; mapCam.maxZ = 3000; mapCam.lowerRadiusLimit = 40; mapCam.upperRadiusLimit = 1100;
+  mapCam.upperBetaLimit = 1.35; mapCam.panningSensibility = 18; mapCam.wheelDeltaPercentage = 0.02;
+  const applyMapMode = (on: boolean) => {
+    scene.activeCamera = on ? mapCam : camera;
+    scene.fogDensity = on ? 0.00035 : 0.0016;
+    if (on) { mapCam.target.set(camera.position.x, 0, camera.position.z); mapCam.attachControl(canvas, true); camera.detachControl(); document.exitPointerLock?.(); }
+    else { mapCam.detachControl(); camera.attachControl(canvas, true); }
+  };
+
   // ACES tone mapping + bloom + FXAA
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -67,22 +78,34 @@ export function createGame(canvas: HTMLCanvasElement) {
     shadow.mapSize = q === 'ultra' ? 2048 : 1024;
   };
   applyQuality(useGame.getState().quality);
-  const unsub = useGame.subscribe((s, prev) => { if (s.quality !== prev.quality) applyQuality(s.quality); });
+  const unsub = useGame.subscribe((s, prev) => {
+    if (s.quality !== prev.quality) applyQuality(s.quality);
+    if (s.mapMode !== prev.mapMode) applyMapMode(s.mapMode);
+  });
 
   // movement (WASD / arrows / touch joystick via window.__joy)
   const keys = new Set<string>();
-  const kd = (e: KeyboardEvent) => keys.add(e.code);
+  const kd = (e: KeyboardEvent) => {
+    keys.add(e.code);
+    if (e.code === 'KeyM') useGame.getState().set({ mapMode: !useGame.getState().mapMode });
+  };
   const ku = (e: KeyboardEvent) => keys.delete(e.code);
   window.addEventListener('keydown', kd);
   window.addEventListener('keyup', ku);
   canvas.addEventListener('click', () => {
-    if (useGame.getState().started && document.pointerLockElement !== canvas) canvas.requestPointerLock();
+    if (useGame.getState().started && !useGame.getState().mapMode && document.pointerLockElement !== canvas) canvas.requestPointerLock();
   });
 
   let fpsTimer = 0;
   engine.runRenderLoop(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
-    if (useGame.getState().started) {
+    if (useGame.getState().started && useGame.getState().mapMode) {
+      const pan = ((keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 160 : 70) * dt;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) mapCam.target.z -= pan;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) mapCam.target.z += pan;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) mapCam.target.x -= pan;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) mapCam.target.x += pan;
+    } else if (useGame.getState().started) {
       const joy = (window as unknown as { __joy?: { x: number; y: number } }).__joy ?? { x: 0, y: 0 };
       let fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - joy.y;
       let side = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + joy.x;
