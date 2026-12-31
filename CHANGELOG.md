@@ -1,0 +1,13 @@
+# Changelog
+
+## Step 1 v1 — 2026-12-31
+
+- අලුත් project එක මුල ඉඳන් පටන් ගත්තා (පරණ balangoda-town project එක අතහැරලා).
+- Step 1: බලංගොඩ ඔරලෝසු කණුව custom model එකක් විදිහට — සුදු කණු 4,
+  කොළ diagonal cladding, live LED clock පැති 4ටම, කොළ උළු වහලය + finial.
+- Roundabout එක, පාරවල් 4 (A4 උතුර/දකුණ, Barnes Rathwaththa, AB7 bypass),
+  splitter islands, zebra/give-way markings, කඩ, තල් ගස්, street lights,
+  දිශා පුවරු, ඈත කඳු.
+- First-person ඇවිදීම (WASD + mouse, Shift දුවන්න, phone joystick),
+  orbit camera (C), FPS counter, Ultra/Smooth quality toggle.
+- වෙනම professional project folder එකක් හැදුවා, GitHub repo එකයි live link එකයි එක්ක.
