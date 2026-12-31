@@ -128,12 +128,12 @@ export function createGame(canvas: HTMLCanvasElement) {
     player.root = root;
     r.meshes.forEach((m) => shadow.addShadowCaster(m));
   }).catch(() => undefined);
-  const camera = new ArcRotateCamera('playerCam', -2.2, 1.12, 7.5, new Vector3(player.x, 2, player.z), scene);
+  const camera = new ArcRotateCamera('playerCam', -2.2, 1.28, 9, new Vector3(player.x, 2, player.z), scene);
   camera.minZ = 0.1; camera.maxZ = 1200; camera.fov = 1.0;
   camera.lowerRadiusLimit = 3.5; camera.upperRadiusLimit = 22;
   camera.lowerBetaLimit = 0.25; camera.upperBetaLimit = 1.52;
   camera.panningSensibility = 0;
-  camera.attachControl(canvas, true);
+  camera.lowerBetaLimit=0.35; camera.upperBetaLimit=1.45; camera.attachControl(canvas, true);
   camera.keysUp = []; camera.keysDown = []; camera.keysLeft = []; camera.keysRight = [];
   camera.angularSensibilityX = 900; camera.angularSensibilityY = 900;
 
@@ -145,7 +145,7 @@ export function createGame(canvas: HTMLCanvasElement) {
     scene.activeCamera = on ? mapCam : camera;
     scene.fogDensity = on ? 0.0002 : 0.00055;
     if (on) { mapCam.target.set(player.x, 0, player.z); mapCam.attachControl(canvas, true); camera.detachControl(); document.exitPointerLock?.(); }
-    else { mapCam.detachControl(); camera.attachControl(canvas, true); }
+    else { mapCam.detachControl(); camera.lowerBetaLimit=0.35; camera.upperBetaLimit=1.45; camera.attachControl(canvas, true); }
   };
 
   // ACES tone mapping + bloom + FXAA
