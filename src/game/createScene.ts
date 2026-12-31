@@ -6,7 +6,9 @@ import {
 import { buildWorld } from './world';
 import { colliders } from './colliders';
 import { loadModels } from './models';
-import { buildTerrain, terrainHeight } from './terrain';
+import { terrainHeight } from './terrain';
+import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
+import '@babylonjs/loaders/glTF';
 import { useGame } from '../store';
 
 export function createGame(canvas: HTMLCanvasElement) {
@@ -33,9 +35,11 @@ export function createGame(canvas: HTMLCanvasElement) {
   sun.autoUpdateExtends = false;
   sun.orthoLeft = -130; sun.orthoRight = 130; sun.orthoTop = 130; sun.orthoBottom = -130;
 
-  buildTerrain(scene, shadow);
-  // stand area: roads/buildings/terrain only, no custom point features
-  void loadModels(scene, shadow); // third-party free GLB models, async
+  // Blender-built whole Balangoda (terrain altitude, exact roads, buildings, trees, boards)
+  void SceneLoader.ImportMeshAsync('', 'models/', 'balangoda-town.glb', scene).then((r) => {
+    r.meshes.forEach((m) => { m.receiveShadows = true; if (!m.name.startsWith('Terrain')) shadow.addShadowCaster(m); });
+  }).catch((e) => console.warn('town glb failed', e));
+  void loadModels;
 
   const camera = new UniversalCamera('player', new Vector3(-23, 1.7, 25), scene);
   camera.setTarget(new Vector3(10, 3, -6)); // look at bus stand
@@ -45,8 +49,8 @@ export function createGame(canvas: HTMLCanvasElement) {
   camera.angularSensibility = 2600;
 
   // map (aerial) camera: top-down, drag to orbit/pan, wheel zoom, WASD pan
-  const mapCam = new ArcRotateCamera('mapCam', -Math.PI / 2, 0.12, 420, new Vector3(0, 0, 0), scene);
-  mapCam.minZ = 1; mapCam.maxZ = 3000; mapCam.lowerRadiusLimit = 40; mapCam.upperRadiusLimit = 1100;
+  const mapCam = new ArcRotateCamera('mapCam', -Math.PI / 2, 0.12, 900, new Vector3(0, 0, 0), scene);
+  mapCam.minZ = 1; mapCam.maxZ = 3000; mapCam.lowerRadiusLimit = 40; mapCam.upperRadiusLimit = 2600;
   mapCam.upperBetaLimit = 1.35; mapCam.panningSensibility = 18; mapCam.wheelDeltaPercentage = 0.02;
   const applyMapMode = (on: boolean) => {
     scene.activeCamera = on ? mapCam : camera;
@@ -120,7 +124,7 @@ export function createGame(canvas: HTMLCanvasElement) {
         const blocked = colliders.some((c) => next.x > c.minX - 0.45 && next.x < c.maxX + 0.45 && next.z > c.minZ - 0.45 && next.z < c.maxZ + 0.45);
         if (!blocked) camera.position.copyFrom(next);
         const rr = Math.hypot(camera.position.x, camera.position.z);
-        if (rr > 395) { camera.position.x *= 395 / rr; camera.position.z *= 395 / rr; }
+        if (rr > 1450) { camera.position.x *= 1450 / rr; camera.position.z *= 1450 / rr; }
         // slope collision: block steps that climb too steeply
         const gy = terrainHeight(camera.position.x, camera.position.z);
         if (gy - terrainHeight(next.x, next.z) < -2.2) { /* steep drop allowed */ }
