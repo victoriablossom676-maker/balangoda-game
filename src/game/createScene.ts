@@ -38,7 +38,7 @@ export function createGame(canvas: HTMLCanvasElement) {
 
   // Blender-built whole Balangoda (terrain altitude, exact roads, buildings, trees, boards)
   void SceneLoader.ImportMeshAsync('', 'models/', 'balangoda-town.glb', scene).then((r) => {
-    r.meshes.forEach((m) => { m.receiveShadows = true; if (!m.name.startsWith('Terrain')) shadow.addShadowCaster(m); });
+    r.meshes.forEach((m) => { m.receiveShadows = true; m.freezeWorldMatrix(); if (!m.name.startsWith('Terrain')) shadow.addShadowCaster(m); });
   }).catch((e) => console.warn('town glb failed', e));
   // collision: every building footprint AABB + stand structures
   (townData as { buildings: { pts: number[][] }[] }).buildings.forEach((b) => {
@@ -66,6 +66,38 @@ export function createGame(canvas: HTMLCanvasElement) {
     }).catch(() => undefined);
   });
 
+  // driveable car (F to enter/exit) + traffic
+  const car = { x: -30, z: 14, ry: 2.4, speed: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0, driving: false };
+  void SceneLoader.ImportMeshAsync('', 'models/', 'veh-car.glb', scene).then((r) => {
+    const root = r.meshes[0];
+    const bb = root.getHierarchyBoundingVectors();
+    const s = 4.5 / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, 0.1);
+    root.scaling.setAll(s); car.baseY = -bb.min.y * s; car.root = root;
+    r.meshes.forEach((m) => shadow.addShadowCaster(m));
+  }).catch(() => undefined);
+  const traffic: { root: import('@babylonjs/core').AbstractMesh | null; pts: number[][]; i: number; t: number; speed: number; baseY: number }[] = [];
+  const mainRoads = (townData as { roads: { cls: string; pts: number[][] }[] }).roads.filter((r) => ['trunk', 'primary'].includes(r.cls) && r.pts.length > 6);
+  ['veh-van.glb', 'veh-tuk.glb', 'veh-bus.glb', 'veh-motorbike.glb', 'veh-pickup.glb'].forEach((file, idx) => {
+    const road = mainRoads[idx % Math.max(mainRoads.length, 1)];
+    if (!road) return;
+    const entry = { root: null as null | import('@babylonjs/core').AbstractMesh, pts: road.pts, i: idx * 2, t: 0, speed: 7 + idx, baseY: 0 };
+    traffic.push(entry);
+    void SceneLoader.ImportMeshAsync('', 'models/', file, scene).then((r) => {
+      const root = r.meshes[0];
+      const bb = root.getHierarchyBoundingVectors();
+      const s = (file.includes('bus') ? 10.5 : 4.4) / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, 0.1);
+      root.scaling.setAll(s); entry.baseY = -bb.min.y * s; entry.root = root;
+      r.meshes.forEach((m) => shadow.addShadowCaster(m));
+    }).catch(() => undefined);
+  });
+  // HUD: speed + hint + minimap
+  const hud = document.createElement('div');
+  hud.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:20;color:#fff;font:700 15px system-ui;text-shadow:0 1px 4px #000;text-align:right;pointer-events:none';
+  document.body.appendChild(hud);
+  const mmap = document.createElement('canvas');
+  mmap.width = 150; mmap.height = 150;
+  mmap.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:20;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(20,40,25,.75);pointer-events:none';
+  document.body.appendChild(mmap);
   // GTA-style third-person player character
   const player = { x: -37, z: 4, ry: 1.9, vy: 0, jumpY: 0, root: null as null | import('@babylonjs/core').AbstractMesh, baseY: 0 };
   void SceneLoader.ImportMeshAsync('', 'models/', 'human-walking-man.glb', scene).then((r) => {
@@ -130,6 +162,10 @@ export function createGame(canvas: HTMLCanvasElement) {
   const kd = (e: KeyboardEvent) => {
     keys.add(e.code);
     if (e.code === 'KeyM') useGame.getState().set({ mapMode: !useGame.getState().mapMode });
+    if (e.code === 'KeyF') {
+      if (car.driving) { car.driving = false; player.x = car.x + Math.cos(car.ry) * 2.4; player.z = car.z - Math.sin(car.ry) * 2.4; }
+      else if (Math.hypot(player.x - car.x, player.z - car.z) < 5) car.driving = true;
+    }
   };
   const ku = (e: KeyboardEvent) => keys.delete(e.code);
   window.addEventListener('keydown', kd);
@@ -169,6 +205,56 @@ export function createGame(canvas: HTMLCanvasElement) {
         while (d < -Math.PI) d += Math.PI * 2;
         player.ry += d * Math.min(1, dt * 12);
       }
+      // driving physics (Forza-style arcade)
+      if (car.driving) {
+        const accel = (keys.has('KeyW') || keys.has('ArrowUp') ? 14 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 10 : 0);
+        car.speed += accel * dt;
+        car.speed -= car.speed * 0.55 * dt;
+        car.speed = Math.max(-9, Math.min(38, car.speed));
+        const steer = ((keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0));
+        car.ry += steer * dt * Math.min(Math.abs(car.speed) / 6, 1.6) * Math.sign(car.speed || 1);
+        const nx = car.x + Math.sin(car.ry) * car.speed * dt;
+        const nz = car.z + Math.cos(car.ry) * car.speed * dt;
+        const blocked = colliders.some((c) => nx > c.minX - 1.1 && nx < c.maxX + 1.1 && nz > c.minZ - 1.1 && nz < c.maxZ + 1.1);
+        if (!blocked && Math.hypot(nx, nz) < 1450) { car.x = nx; car.z = nz; } else car.speed *= -0.25;
+        player.x = car.x; player.z = car.z; player.ry = car.ry;
+        if (keys.has('Space')) car.speed -= car.speed * 3.2 * dt; // handbrake
+      }
+      if (car.root) {
+        car.root.position.set(car.x, terrainHeight(car.x, car.z) + car.baseY, car.z);
+        car.root.rotation.y = car.ry;
+      }
+      if (player.root) player.root.setEnabled(!car.driving);
+      // traffic along main roads
+      traffic.forEach((v) => {
+        if (!v.root) return;
+        const a = v.pts[v.i % v.pts.length], b = v.pts[(v.i + 1) % v.pts.length];
+        const seg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        v.t += (v.speed * dt) / seg;
+        if (v.t >= 1) { v.t = 0; v.i = (v.i + 1) % (v.pts.length - 1); }
+        const x = a[0] + (b[0] - a[0]) * v.t, z = a[1] + (b[1] - a[1]) * v.t;
+        v.root.position.set(x, terrainHeight(x, z) + v.baseY, z);
+        v.root.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      });
+      // HUD + minimap
+      hud.textContent = car.driving ? `${Math.abs(Math.round(car.speed * 3.6))} km/h · F බහින්න · Space handbrake` : (Math.hypot(player.x - car.x, player.z - car.z) < 5 ? '🚗 F ඔබලා වාහනේට නගින්න' : '');
+      const ctx = mmap.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, 150, 150);
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4;
+        (townData as { roads: { pts: number[][] }[] }).roads.forEach((r) => {
+          ctx.beginPath();
+          r.pts.forEach((pt, i) => {
+            const mx = 75 + (pt[0] - player.x) * 0.16, my = 75 + (pt[1] - player.z) * 0.16;
+            if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+          });
+          ctx.stroke();
+        });
+        ctx.fillStyle = '#ffd23f';
+        ctx.beginPath(); ctx.arc(75, 75, 4.5, 0, 7); ctx.fill();
+        ctx.fillStyle = '#4dd0ff';
+        ctx.beginPath(); ctx.arc(75 + (car.x - player.x) * 0.16, 75 + (car.z - player.z) * 0.16, 3.5, 0, 7); ctx.fill();
+      }
       // jump
       if (keys.has('Space') && player.jumpY === 0) player.vy = 5.2;
       if (player.vy !== 0 || player.jumpY > 0) {
@@ -182,7 +268,8 @@ export function createGame(canvas: HTMLCanvasElement) {
         player.root.position.set(player.x, gy + player.baseY + player.jumpY + bob, player.z);
         player.root.rotation.y = player.ry;
       }
-      camera.target.set(player.x, gy + 1.75 + player.jumpY, player.z);
+      camera.target.set(player.x, gy + (car.driving ? 2.4 : 1.75) + player.jumpY, player.z);
+      if (car.driving && camera.radius < 11) camera.radius = Math.min(11, camera.radius + dt * 6);
     }
     fpsTimer += dt;
     if (fpsTimer > 0.5) {
@@ -205,6 +292,6 @@ export function createGame(canvas: HTMLCanvasElement) {
     window.removeEventListener('keydown', kd);
     window.removeEventListener('keyup', ku);
     window.removeEventListener('resize', onResize);
-    engine.dispose();
+    hud.remove(); mmap.remove(); engine.dispose();
   };
 }
